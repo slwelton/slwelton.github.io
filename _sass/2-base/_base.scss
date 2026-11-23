@@ -202,9 +202,49 @@ div.NOTE {
   padding: 10px 15px;
   border: 1px solid transparent;
   border-radius: 4px;
-  color:#31708f;
-  background-color:#d9edf7;
-  border-color: #bce8f1;
+  color: $note-text;
+  background-color: $note-bg;
+  border-color: $note-border;
+  margin-bottom: 15px;
+}
+
+div.WARNING {
+  padding: 10px 15px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: $warning-text;
+  background-color: $warning-bg;
+  border-color: $warning-border;
+  margin-bottom: 15px;
+}
+
+div.TIP {
+  padding: 10px 15px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: $tip-text;
+  background-color: $tip-bg;
+  border-color: $tip-border;
+  margin-bottom: 15px;
+}
+
+div.IMPORTANT {
+  padding: 10px 15px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: $important-text;
+  background-color: $important-bg;
+  border-color: $important-border;
+  margin-bottom: 15px;
+}
+
+div.CAUTION {
+  padding: 10px 15px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: $caution-text;
+  background-color: $caution-bg;
+  border-color: $caution-border;
   margin-bottom: 15px;
 }
 

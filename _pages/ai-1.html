@@ -1,6 +1,6 @@
 ---
 layout: samples
-title: 'AI Task 1: Integrate an Agent with the Agent Catalog'
+title: 'AI Task 1 - Integrate an Agent with the Agent Catalog'
 image:
 permalink: /ai-1/
 page-order: 1
@@ -21,7 +21,7 @@ Use the Couchbase Agent Catalog to create your own custom AI agents with your pr
 The Agent Catalog features a command-line tool and a Python SDK to support your development.
 It works with Capella as a profile store, transactional store, or vector store.</p>
 </div>
-<div class="NOTE"><i class="far fa-sticky-note"></i><h5>Note</h5><p>Couchbase AI Services also offers notebooks and sample code hosted on Google Colab and GitHub to get you started with a prebuilt agentic app in your choice of agent framework:</p>
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note</h5><p>Couchbase AI Services also offers notebooks and sample code hosted on Google Colab and GitHub to get you started with a prebuilt agentic app in your choice of agent framework:</p>
 <ul>
 <li>
 <p>Colab: <a href="https://colab.research.google.com/github/couchbase-examples/agent-catalog-quickstart/blob/main/notebooks/flight_search_agent_langraph/flight_search_agent_tutorial.ipynb" target="_blank" rel="noopener">LangGraph</a> |
@@ -89,7 +89,7 @@ The Agent Catalog lets you manage and audit agent application activity, such as:
 <div class="paragraph">
 <p>You can create new projects with the Agent Catalog, or integrate it into an existing project.</p>
 </div>
-<div class="NOTE"><i class="far fa-sticky-note"></i><h5>Note</h5><p>
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note</h5><p>
 The Agent Catalog uses the <a href="https://www.python.org/" target="_blank" rel="noopener">Python programming language</a>.
 </p>
 </div>
@@ -162,7 +162,7 @@ For more information about how to set up a GitHub repository, see the <a href="h
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">pip install agentc</code></pre>
 </div>
 </div>
-<div class="NOTE"><i class="far fa-sticky-note"></i><h5>Note</h5><p>To install the helper packages for <a href="https://www.langchain.com/" target="_blank" rel="noopener">LangChain</a>, <a href="https://www.langchain.com/langgraph" target="_blank" rel="noopener">LangGraph</a>, or <a href="https://www.llamaindex.ai/" target="_blank" rel="noopener">LlamaIndex</a>, run:</p>
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note</h5><p>To install the helper packages for <a href="https://www.langchain.com/" target="_blank" rel="noopener">LangChain</a>, <a href="https://www.langchain.com/langgraph" target="_blank" rel="noopener">LangGraph</a>, or <a href="https://www.llamaindex.ai/" target="_blank" rel="noopener">LlamaIndex</a>, run:</p>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">pip install agentc[langchain,langgraph,llamaindex]</code></pre>
@@ -212,7 +212,7 @@ AGENT_CATALOG_ACTIVITY=.agent-activity</code></pre>
 <div class="paragraph">
 <p>For more information about how to find your OpenAI API key, see <a href="https://help.openai.com/en/articles/4936850-where-do-i-find-my-openai-api-key" target="_blank" rel="noopener">the OpenAI Help Center</a>.</p>
 </div>
-<div class="NOTE"><i class="far fa-sticky-note"></i><h5>Note</h5><p>You can use any LLM you want with the Agent Catalog and your chosen agent framework.
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note</h5><p>You can use any LLM you want with the Agent Catalog and your chosen agent framework.
 Make sure you add any required API keys to your <code>.env</code> file.</p>
 </div>
 </li>
@@ -329,7 +329,7 @@ For more information, see the <a href="https://couchbaselabs.github.io/agent-cat
 You can use these functions during LLM function and tool calls and execute them in your choice of agent framework.
 Your agent framework uses your prompts to create a final LLM prompt, which guides the LLM to choose the relevant tools for a question.</p>
 </div>
-<div class="NOTE"><i class="far fa-sticky-note"></i><h5>Note</h5><p>The <a href="https://github.com/couchbaselabs/agent-catalog/" target="_blank" rel="noopener">agent-catalog GitHub repository</a> has some example code and tools that you can use right away in your agent.</p>
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note</h5><p>The <a href="https://github.com/couchbaselabs/agent-catalog/" target="_blank" rel="noopener">agent-catalog GitHub repository</a> has some example code and tools that you can use right away in your agent.</p>
 <p>Find these tools in the <a href="https://github.com/couchbaselabs/agent-catalog/tree/master/examples"><code>examples</code></a> folder, under <code>tools</code> for your specific framework.</p>
 </div>
 <div id="tabs-1" class="openblock tabs is-sync is-loading">
@@ -951,7 +951,7 @@ content:
 </div>
 <div class="sect2">
 <h3 id="index-publish"><a class="anchor" href="#index-publish"></a>Index and Publish New Tools and Prompts to the Agent Catalog</h3>
-<div class="NOTE"><i class="far fa-sticky-note"></i><h5>Note</h5><p>If you do not want the Agent Catalog to index your agent code, create an <code>.agentcignore</code> file and add the files or filename patterns that you want the Agent Catalog to ignore.
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note</h5><p>If you do not want the Agent Catalog to index your agent code, create an <code>.agentcignore</code> file and add the files or filename patterns that you want the Agent Catalog to ignore.
 </p></div>
 <p>After you have written new tools or prompts or prepared existing tools and prompts, you must index them in the Agent Catalog.
 Indexing creates a JSON index file in your local project that contains information about your tools and prompts.</p>
@@ -971,7 +971,7 @@ It&#8217;s important to push your agent project to Git, and index your tools and
 <li>
 <p>Create a new commit in Git for all changes in your project.
 Before you index any tools or prompts, you must make sure that your working directory in Git is clean.</p>
-<div class="NOTE"><i class="far fa-sticky-note"></i><h5>Note</h5><p>Run <code>git status</code> to check the current status of your working directory in Git.
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note</h5><p>Run <code>git status</code> to check the current status of your working directory in Git.
 </p></div>
 </li>
 <li>
@@ -1063,7 +1063,7 @@ Before you index any tools or prompts, you must make sure that your working dire
 </li>
 </ol>
 </div>
-<div class="NOTE"><i class="far fa-sticky-note"></i><h5>Note</h5><p>Remember to reindex and publish your tools and prompts as they change in your project.</p>
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note</h5><p>Remember to reindex and publish your tools and prompts as they change in your project.</p>
 <p>If your tools and prompts change after your first index and publish command, you can also set Agent Catalog to automatically index and publish your catalog when you run <code>git commit</code> in your project.
 Add the <code>--add-hook-for</code> flag when you run <code>agentc init</code> in your project, to install the available Git hooks.</p>
 <p>For example, to automatically index and publish items in the <code>my-agent</code> folder while running <code>git commit</code>:</p>
@@ -1100,7 +1100,7 @@ cmd_publish(
 </div>
 </div>
 <h3 id="call"><a class="anchor" href="#call"></a>Call Tools and Prompts From Your Agent</h3>
-<div class="NOTE"><i class="far fa-sticky-note"></i><h5>Note</h5><p>
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note</h5><p>
 The code samples in this section are only partial code samples, to show you the specific code you need to add to your own agent.
 </p></div>
 <div class="paragraph">
@@ -1208,7 +1208,7 @@ You must add a properly formatted <code>annotations</code> section to your tool 
 <div class="paragraph">
 <p>For more information about working with <code>Catalog</code> instances and functions in your agent code, see the <a href="https://couchbaselabs.github.io/agent-catalog/api.html#agentc.catalog.Catalog" target="_blank" rel="noopener">agent-catalog documentation</a>.</p>
 </div>
-<div class="NOTE"><i class="far fa-sticky-note"></i><h5>Note</h5><p>
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note</h5><p>
 If you want to define your tools so the results of tool calls are logged to the Agent Catalog, see <a href="https://docs.couchbase.com/ai/build/agent-tracer/add-spans-callbacks.html">Log the Results of Tool Calls</a>.</p>
 </div>
 <h3 id="delete"><a class="anchor" href="#delete"></a>Clean or Delete Data From Agent Catalog</h3>

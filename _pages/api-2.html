@@ -1,0 +1,1245 @@
+---
+layout: samples
+title: 'API Documentation - Use Customer-Managed Encryption Keys (CMEK)'
+image: 
+permalink: /api-2/
+page-order: 5
+---
+
+<p>I rewrote and completely reformatted this topic after a new feature release included all of Capella's supported cloud service providers for Customer-Managed Encryption Keys (CMEK).</p>
+<p>I consider this to be more of a guided tutorial for accomplishing tasks using the Capella Management REST API.</p>
+
+<blockquote>
+Capella encrypts cluster volumes at rest. You can move control of the keys from Couchbase to your own key management system (KMS).
+</blockquote>
+
+<div class="paragraph">
+<p>By default, all clusters in Couchbase Capella use your cluster&#8217;s cloud provider KMS to encrypt cluster volumes at rest.
+Instead of using this Couchbase-managed solution, you can create your own encryption keys for data at rest using customer-managed encryption keys (CMEK).
+By managing your encryption keys, you control their configuration, rotation cycles, geographic storage location, and can directly revoke them.</p>
+</div>
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note - Backups and CMEK</h5>
+<div class="paragraph">
+<p>Customer-managed encryption keys for bucket backups are not available at this time.
+To manage your encryption keys for a bucket backup, you can run your backup outside Capella.
+If you use CMEK on your cluster for encryption at rest, Capella encrypts your <a href="https://docs.couchbase.com/cloud/clusters/cloud-snapshots.html">cluster backups</a> with the same key used to encrypt your cluster storage.</p>
+</div>
+<div class="paragraph">
+<p>You cannot use CMEK for Azure cluster backups with <a href="https://docs.couchbase.com/cloud/clusters/cloud-snapshots.html#cross-region">cross-region copies</a>.
+Only AWS clusters support encrypting cross-region backup copies with CMEK.</p>
+</div>
+<div class="paragraph">
+<p>Do not delete a Key Management System (KMS) Key ID until any cluster backups using that Key ID have expired.
+If you delete the Key ID, your backup becomes unusable.
+Encryption Key IDs must be enabled and available to restore an encrypted backup to a Capella cluster.</p>
+</div>
+</div>
+<div class="sect1">
+<h2 id="key-management-provider-support"><a class="anchor" href="#key-management-provider-support"></a>Key Management Provider Support</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Capella supports the following customer key management providers for encryption at rest:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://aws.amazon.com/kms/" target="_blank" rel="noopener">AWS Key Management Service</a></p>
+</li>
+<li>
+<p><a href="https://cloud.google.com/security/products/security-key-management?hl=en" target="_blank" rel="noopener">GCP Cloud Key Management</a></p>
+</li>
+<li>
+<p><a href="https://azure.microsoft.com/en-us/products/key-vault" target="_blank" rel="noopener">Azure Key Vault</a></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Capella supports both the Standard and Premium tier of Azure Key Vault, including Managed Hardware Security Module (HSM) keys.
+If you want to use a firewall with your Azure Key Vault and Capella Azure CMEK, <a href="https://docs.couchbase.com/cloud/support/manage-support.html">contact Couchbase Capella Support</a>.</p>
+</div>
+<div class="paragraph">
+<p>Azure keys can be created at the organization level or the project level in Capella.
+You cannot use project-level keys with AWS or GCP.</p>
+</div>
+<div class="paragraph">
+<p>Couchbase recommends using 1 key per cluster and not sharing keys across clusters.</p>
+</div>
+<div class="paragraph">
+<p>CMEK is available to clusters using the <a href="https://docs.couchbase.com/cloud/support/support.html#support-levels">Enterprise plan</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="configure-capella-to-use-customer-key-management"><a class="anchor" href="#configure-capella-to-use-customer-key-management"></a>Configure Capella to Use Customer Key Management</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>To use CMEK on Capella, you must:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Complete the <a href="#prerequisites">Prerequisites</a> for your cloud service provider.</p>
+</li>
+<li>
+<p><a href="#enable-cmek">Enable Customer-Managed Encryption Keys on Capella</a>, based on the instructions for your specific cloud service provider.</p>
+</li>
+<li>
+<p><a href="#add-cmek">Add a Customer-Managed Encryption Key</a>.</p>
+</li>
+<li>
+<p><a href="#create-cluster">Create a Cluster Using a Customer-Managed Encryption Key</a> or <a href="#apply-to-cluster">Apply a Customer-Managed Encryption Key to an Existing Cluster</a>.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>You must add and manage your keys through the Management API.
+Through the Management API, you can:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Enable CMEK for a specific cloud service provider.</p>
+</li>
+<li>
+<p>Add a customer-managed encryption key.</p>
+</li>
+<li>
+<p>Get the details of a key based on its ID.</p>
+</li>
+<li>
+<p>Get a list of keys created in an organization.</p>
+</li>
+<li>
+<p>Rotate a key to replace an existing key with a new one.</p>
+</li>
+<li>
+<p>Delete an existing key.</p>
+</li>
+<li>
+<p>Associate a key with a cluster to enable encryption.</p>
+</li>
+<li>
+<p>Disassociate a key with a cluster.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>For the details and requirements of each call, see the <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html">Couchbase Capella Management API Reference</a>.
+If you&#8217;re new to the Management API, see <a href="https://docs.couchbase.com/cloud/management-api-guide/management-api-start.html">Get Started with the Capella Operational Management API</a>.</p>
+</div>
+<div class="sect2">
+<h3 id="prerequisites"><a class="anchor" href="#prerequisites"></a>Prerequisites</h3>
+<div id="tabs-1" class="openblock tabs is-sync is-loading">
+<div class="content">
+<div class="ulist tablist">
+<ul>
+<li id="tabs-1-aws" class="tab">
+<p>AWS</p>
+</li>
+<li id="tabs-1-gcp" class="tab">
+<p>GCP</p>
+</li>
+<li id="tabs-1-azure-organization" class="tab">
+<p>Azure (Organization)</p>
+</li>
+<li id="tabs-1-azure-project" class="tab">
+<p>Azure (Project)</p>
+</li>
+</ul>
+</div>
+<div id="tabs-1-aws--panel" class="tabpanel" aria-labelledby="tabs-1-aws">
+<div class="ulist">
+<ul>
+<li>
+<p>You have a <a href="https://docs.couchbase.com/cloud/management-api-guide/management-api-start.html#generate-keys">Management API key</a> with the <a href=".https://docs.couchbase.com/cloud/organizations/organization-user-roles.html#organization-role-organization-owner"><code>Organization Owner</code></a> role.</p>
+<div class="paragraph">
+<p>You cannot complete the full process to enable and use AWS CMEK without the <a href="https://docs.couchbase.com/cloud/organizations/organization-user-roles.html#organization-role-organization-owner"><code>Organization Owner</code></a> role.
+Other Management API key roles can only access some AWS CMEK features.
+For permission details for specific CMEK features, see the <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html">Management API Reference</a>.</p>
+</div>
+</li>
+<li>
+<p>You have:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>A symmetric encryption key in AWS KMS that&#8217;s in the same region as your cluster.</p>
+</li>
+<li>
+<p>The unique Capella AWS account ID that&#8217;s associated with your organization.
+Get this account ID by making a <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/getCloudAccounts">GET - Get Cloud Accounts</a> call to the Couchbase Capella Management API.</p>
+<div class="paragraph">
+<p>Use this account ID when adding CMEK to other AWS clusters in your organization.</p>
+</div>
+</li>
+<li>
+<p>A key policy with the following permissions:</p>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://docs.aws.amazon.com/kms/latest/APIReference/API_DescribeKey.html">DescribeKey</a></p>
+</li>
+<li>
+<p><a href="https://docs.aws.amazon.com/kms/latest/APIReference/API_GenerateDataKeyWithoutPlaintext.html">GenerateDataKeyWithoutPlainText</a></p>
+</li>
+<li>
+<p><a href="https://docs.aws.amazon.com/kms/latest/APIReference/API_Decrypt.html">Decrypt</a></p>
+</li>
+<li>
+<p><a href="https://docs.aws.amazon.com/kms/latest/APIReference/API_ReEncrypt.html">ReEncrypt*</a></p>
+</li>
+<li>
+<p><a href="https://docs.aws.amazon.com/kms/latest/APIReference/API_CreateGrant.html">CreateGrant</a> with the <code>kms:GrantIsForAWSResource</code> condition set to the Capella AWS account ID associated with your organization.</p>
+</li>
+<li>
+<p>The principal set to the Capella AWS account ID that&#8217;s associated with your organization.</p>
+<div class="listingblock">
+<div class="title">Example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json hljs" data-lang="json">{
+            "Sid": "Allow use of the key",
+            "Effect": "Allow",
+            "Principal": {
+                "AWS": "arn:aws:iam::&lt;capella-account-id&gt;:root"
+            },
+            "Action": [
+                "kms:DescribeKey",
+                "kms:GenerateDataKeyWithoutPlainText",
+                "kms:Decrypt",
+                "kms:ReEncrypt*"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "Allow attachment of persistent resources",
+            "Effect": "Allow",
+            "Principal": {
+                "AWS": "arn:aws:iam::&lt;capella-account-id&gt;:root"
+            },
+            "Action": "kms:CreateGrant",
+            "Resource": "*",
+            "Condition": {
+                "Bool": {
+                    "kms:GrantIsForAWSResource": "true"
+                }
+            }
+        }</code></pre>
+</div>
+</div>
+<div class="TIP">
+<h5><i class="far fa-lightbulb"></i> Tip</h5>
+<p>For more information about cross-account KMS encryption key access, see <a href="https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html#cross-account-console" target="_blank" rel="noopener">Creating KMS keys that other accounts can use</a>.</p>
+</div>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>The Amazon Resource Name (ARN) of your KMS encryption key.</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div id="tabs-1-gcp--panel" class="tabpanel" aria-labelledby="tabs-1-gcp">
+<div class="ulist">
+<ul>
+<li>
+<p>You have a <a href="https://docs.couchbase.com/cloud/management-api-guide/management-api-start.html#generate-management-api-keys">Management API key</a> with the <a href="https://docs.couchbase.com/cloud/organizations/organization-user-roles.html#organization-role-organization-owner"><code>Organization Owner</code></a> role.</p>
+<div class="paragraph">
+<p>You cannot complete the full process to enable and use GCP CMEK without the <a href="https://docs.couchbase.com/cloud/organizations/organization-user-roles.html#organization-role-organization-owner"><code>Organization Owner</code></a> role.
+Other Management API key roles can only access some GCP CMEK features.
+For permission details for specific CMEK features, see the <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html">Management API Reference</a>.</p>
+</div>
+</li>
+<li>
+<p>You have:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>A symmetric encryption key in GCP KMS.</p>
+</li>
+<li>
+<p>The Key Version Resource ID of your GCP KMS encryption key.</p>
+</li>
+<li>
+<p>The unique Capella Google service account ID that&#8217;s associated with your organization.
+Get this account ID by making a <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/getCloudAccounts">GET - Get Cloud Accounts</a> call to the Couchbase Capella Management API.</p>
+<div class="paragraph">
+<p>Use this service account ID when adding CMEK to other GCP clusters in your organization.</p>
+</div>
+</li>
+<li>
+<p>A service account on the key with the following permissions:</p>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://cloud.google.com/kms/docs/reference/permissions-and-roles#cloudkms.cryptoKeyEncrypterDecrypter">Cloud KMS CryptoKey Encrypter/Decrypter</a></p>
+</li>
+<li>
+<p>The principal set to the Capella Google service account ID that&#8217;s associated with your organization.</p>
+<div class="paragraph">
+<p>Add the principal to your key in the following format:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>rc-cluster-admin@&lt;gcp-capella-project&gt;.iam.gserviceaccount.com</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Replace <code>&lt;gcp-capella-project&gt;</code> with the value of <code>"gcp-capella-project"</code> from the <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/getCloudAccounts">GET - Get Cloud Accounts</a> Management API call.</p>
+</div>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div id="tabs-1-azure-organization--panel" class="tabpanel" aria-labelledby="tabs-1-azure-organization">
+<div class="ulist">
+<ul>
+<li>
+<p>You have a <a href="https://docs.couchbase.com/cloud/management-api-guide/management-api-start.html#generate-management-api-keys">Management API key</a> with the <a href="https://docs.couchbase.com/cloud/organizations/organization-user-roles.html#organization-role-organization-owner"><code>Organization Owner</code></a> role.</p>
+<div class="paragraph">
+<p>You cannot complete the full process to enable and use Azure CMEK in your organization without the <a href="https://docs.couchbase.com/cloud/organizations/organization-user-roles.html#organization-role-organization-owner"><code>Organization Owner</code></a> role.
+Other Management API key roles can only access some organization-level Azure CMEK features.
+For permission details for specific CMEK features, see the <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html">Management API Reference</a>.</p>
+</div>
+</li>
+<li>
+<p>You have:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>A Key Vault created in the same Azure region as your Azure cluster.
+For more information about how to create a Key Vault, see <a href="https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-portal#create-a-vault" target="_blank" rel="noopener">the Azure documentation</a>.</p>
+</li>
+<li>
+<p>A symmetric RSA encryption key in your Azure Key Vault.
+The key must be 2048-bit, 3072-bit, or 4096-bit.</p>
+<div class="paragraph">
+<p>For more information about how to create a key in Azure Key Vault, see <a href="https://learn.microsoft.com/en-us/azure/storage/common/customer-managed-keys-configure-new-account?toc=%2Fazure%2Fstorage%2Fblobs%2Ftoc.json&amp;bc=%2Fazure%2Fstorage%2Fblobs%2Fbreadcrumb%2Ftoc.json&amp;tabs=azure-portal#add-a-key" target="_blank" rel="noopener">the Azure documentation</a>.</p>
+</div>
+</li>
+<li>
+<p>Your <strong>Key Identifier</strong> URI, which you can view when you view details for a key on the Azure portal.</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div id="tabs-1-azure-project--panel" class="tabpanel" aria-labelledby="tabs-1-azure-project">
+<div class="ulist">
+<ul>
+<li>
+<p>You have a <a href="https://docs.couchbase.com/cloud/management-api-guide/management-api-start.html#generate-management-api-keys">Management API key</a> with 1 of the following roles:</p>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://docs.couchbase.com/cloud/organizations/organization-user-roles.html#organization-role-organization-owner"><code>Organization Owner</code></a></p>
+</li>
+<li>
+<p><a href="https://docs.couchbase.com/cloud/projects/project-roles.html#project-owner-role"><code>Project Owner</code></a></p>
+</li>
+<li>
+<p><a href="https://docs.couchbase.com/cloud/projects/project-roles.html#project-cluster-manager-role"><code>Project/Cluster Manager</code></a></p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>You have:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>A Key Vault created in the same Azure region as your Azure cluster.
+For more information about how to create a Key Vault, see <a href="https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-portal#create-a-vault" target="_blank" rel="noopener">the Azure documentation</a>.</p>
+</li>
+<li>
+<p>A symmetric RSA encryption key in your Azure Key Vault.
+The key must be 2048-bit, 3072-bit, or 4096-bit.</p>
+<div class="paragraph">
+<p>For more information about how to create a key in Azure Key Vault, see <a href="https://learn.microsoft.com/en-us/azure/storage/common/customer-managed-keys-configure-new-account?toc=%2Fazure%2Fstorage%2Fblobs%2Ftoc.json&amp;bc=%2Fazure%2Fstorage%2Fblobs%2Fbreadcrumb%2Ftoc.json&amp;tabs=azure-portal#add-a-key" target="_blank" rel="noopener">the Azure documentation</a>.</p>
+</div>
+</li>
+<li>
+<p>Your <strong>Key Identifier</strong> URI, which you can view when you view details for a key on the Azure portal.</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="enable-cmek"><a class="anchor" href="#enable-cmek"></a>Enable Customer-Managed Encryption Keys on Capella</h3>
+<div class="paragraph">
+<p>To use CMEK on Capella, you need to enable customer-managed keys for your specific cloud service provider by making a call to the <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/enableCMEK">PUT - Enable CMEK for Cloud Services Provider</a> or <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/enableCMEKAzureProject" class="xref page">PUT - Enable Azure CMEK For Project</a> endpoint.</p>
+</div>
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note</h5><p>
+If you have not yet deployed a cluster with AWS or GCP in your organization, and want to use customer managed-encryption keys for a new cluster, you need to enable customer managed-encryption keys for your cloud service provider, first.</p>
+</div>
+<div class="paragraph">
+<p>If you have already deployed a cluster with AWS or GCP, you do not need to enable CMEK for that cloud service provider.</p>
+</div>
+<div class="paragraph">
+<p>You must always enable customer-managed keys if you want to use a customer-managed key for Azure clusters.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Using CMEK on Azure requires additional configuration after enabling customer-managed keys.
+You must also choose whether you want to enable CMEK and use keys at the project level or the organization level.
+You can choose to use both.</p>
+</div>
+<div class="paragraph">
+<p>Enabling Azure CMEK at the organization level does not automatically enable Azure CMEK in your projects.
+If you want to separate your organization keys from project keys, or your project keys from other projects, you must enable Azure CMEK in each project.</p>
+</div>
+<div class="paragraph">
+<p>Enabling Azure CMEK in a project does not enable Azure CMEK for an entire organization.</p>
+</div>
+<div id="tabs-2" class="openblock tabs is-sync is-loading">
+<div class="content">
+<div class="ulist tablist">
+<ul>
+<li id="tabs-2-aws" class="tab">
+<p>AWS</p>
+</li>
+<li id="tabs-2-gcp" class="tab">
+<p>GCP</p>
+</li>
+<li id="tabs-2-azure-organization" class="tab">
+<p>Azure (Organization)</p>
+</li>
+<li id="tabs-2-azure-project" class="tab">
+<p>Azure (Project)</p>
+</li>
+</ul>
+</div>
+<div id="tabs-2-aws--panel" class="tabpanel" aria-labelledby="tabs-2-aws">
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request POST \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/cmek/providers" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "cloudProvider": "aws"
+  }'</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div id="tabs-2-gcp--panel" class="tabpanel" aria-labelledby="tabs-2-gcp">
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request POST \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/cmek/providers" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "cloudProvider": "gcp"
+  }'</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div id="tabs-2-azure-organization--panel" class="tabpanel" aria-labelledby="tabs-2-azure-organization">
+<div class="paragraph">
+<p>To use CMEK on Azure, you need to get and configure Capella&#8217;s Azure CMEK application in your Azure tenant:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Enable CMEK for your organization:</p>
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request PUT \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/cmek/providers" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "cloudProvider": "azure"
+  }'</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Get your Azure CMEK application ID by making a <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/getAzureApplicationID">GET - Get Azure Application ID</a> call to the Couchbase Capella Management API:</p>
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request GET \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/cmekAzureApplication" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">HTTP Response</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">{
+    "id": "$AZURE_APP_ID"
+}</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Create a service principal in your Azure tenant by running the following command in the <a href="https://learn.microsoft.com/en-us/cli/azure/?view=azure-cli-lts" target="_blank" rel="noopener">Azure CLI</a>, replacing <code>$AZURE_APP_ID</code> with the response from the previous API call:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">az ad sp create --id $AZURE_APP_ID</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>Do 1 of the following:</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>If you&#8217;re using Azure Role-Based Access Control for your keys, assign the <a href="https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide?tabs=azure-portal#azure-built-in-roles-for-key-vault-data-plane-operations" target="_blank" rel="noopener">Key Vault Crypto Service Encryption User</a> role to this application ID as a service principal in your Key Vault&#8217;s Access Control (IAM).</p>
+<div class="paragraph">
+<p>For more information about how to assign roles in Azure, see <a href="https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-portal" target="_blank" rel="noopener">the Azure documentation</a>.</p>
+</div>
+</li>
+<li>
+<p>If you&#8217;re using a Vault access policy, assign the following <strong>Key Permissions</strong> in your access policy and assign them to the service principal:</p>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Key Management Operations &gt; Get</strong></p>
+</li>
+<li>
+<p><strong>Cryptographic Operations &gt; Unwrap Key</strong></p>
+</li>
+<li>
+<p><strong>Cryptographic Operations &gt; Wrap Key</strong></p>
+<div class="paragraph">
+<p>For more information about how to create a Key Vault access policy, see <a href="https://learn.microsoft.com/en-us/azure/key-vault/general/assign-access-policy?tabs=azure-portal" target="_blank" rel="noopener">the Azure documentation</a>.</p>
+</div>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div id="tabs-2-azure-project--panel" class="tabpanel" aria-labelledby="tabs-2-azure-project">
+<div class="paragraph">
+<p>To use CMEK on Azure, you need to get and configure Capella&#8217;s Azure CMEK application in your Azure tenant, for each project where you want to use CMEK:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Enable CMEK for your project:</p>
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$PROJID</code> is the project ID where you want to enable Azure CMEK.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request PUT \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/projects/$PROJID/cmek/providers" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "cloudProvider": "azure"
+  }'</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Get your Azure CMEK application ID by making a <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/getAzureApplicationIDForProject">GET - Get Azure Application ID For Project</a> call to the Couchbase Capella Management API:</p>
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$PROJID</code> is the project ID where you enabled Azure CMEK.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request GET \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/projects/$PROJID/cmekAzureApplication" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">HTTP Response</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">{
+    "id": "$AZURE_APP_ID"
+}</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Create a service principal in your Azure tenant by running the following command in the <a href="https://learn.microsoft.com/en-us/cli/azure/?view=azure-cli-lts" target="_blank" rel="noopener">Azure CLI</a>, replacing <code>$AZURE_APP_ID</code> with the response from the previous API call:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">az ad sp create --id $AZURE_APP_ID</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>Do 1 of the following:</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>If you&#8217;re using Azure Role-Based Access Control for your keys, assign the <a href="https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide?tabs=azure-portal#azure-built-in-roles-for-key-vault-data-plane-operations" target="_blank" rel="noopener">Key Vault Crypto Service Encryption User</a> role to this application ID as a service principal in your Key Vault&#8217;s Access Control (IAM).</p>
+<div class="paragraph">
+<p>For more information about how to assign roles in Azure, see <a href="https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-portal" target="_blank" rel="noopener">the Azure documentation</a>.</p>
+</div>
+</li>
+<li>
+<p>If you&#8217;re using a Vault access policy, assign the following <strong>Key Permissions</strong> in your access policy and assign them to the service principal:</p>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Key Management Operations &gt; Get</strong></p>
+</li>
+<li>
+<p><strong>Cryptographic Operations &gt; Unwrap Key</strong></p>
+</li>
+<li>
+<p><strong>Cryptographic Operations &gt; Wrap Key</strong></p>
+<div class="paragraph">
+<p>For more information about how to create a Key Vault access policy, see <a href="https://learn.microsoft.com/en-us/azure/key-vault/general/assign-access-policy?tabs=azure-portal" target="_blank" rel="noopener">the Azure documentation</a>.</p>
+</div>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>(Optional) Repeat the process for any other projects where you want to use Azure CMEK.</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="add-cmek"><a class="anchor" href="#add-cmek"></a>Add a Customer-Managed Encryption Key</h3>
+<div class="paragraph">
+<p>To add a customer-managed encryption key, make a <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/postCMEKMetadata">POST - Create Key Metadata</a> or <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/postCMEKAzureMetadataForProject">POST - Create Azure Key Metadata For Project</a> call to the Capella Management API.
+For example:</p>
+</div>
+<div id="tabs-3" class="openblock tabs is-sync is-loading">
+<div class="content">
+<div class="ulist tablist">
+<ul>
+<li id="tabs-3-aws" class="tab">
+<p>AWS</p>
+</li>
+<li id="tabs-3-gcp" class="tab">
+<p>GCP</p>
+</li>
+<li id="tabs-3-azure-organization" class="tab">
+<p>Azure (Organization)</p>
+</li>
+<li id="tabs-3-azure-project" class="tab">
+<p>Azure (Project)</p>
+</li>
+</ul>
+</div>
+<div id="tabs-3-aws--panel" class="tabpanel" aria-labelledby="tabs-3-aws">
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+</li>
+<li>
+<p><code>$ARN</code> is the Amazon Resource Name (ARN) of the KMS encryption key.</p>
+</li>
+<li>
+<p><code>$CMEKID</code> is the Capella ID of the customer-managed encryption key.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request POST \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$organizationId/cmek" \
+  --header "Authorization: Bearer $apiKeySecret" \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "name": "Key name",
+  "description": "Description of the key",
+  "config": {
+	  "arn": "$ARN"
+	  }
+  }'</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">HTTP Response</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">{
+    "id": "$cmekId"
+}</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div id="tabs-3-gcp--panel" class="tabpanel" aria-labelledby="tabs-3-gcp">
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+</li>
+<li>
+<p><code>$RESOURCE_NAME</code> is the Key Version Resource ID of your GCP KMS encryption key.</p>
+</li>
+<li>
+<p><code>$CMEKID</code> is the Capella ID of the customer-managed encryption key.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request POST \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/cmek" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "name": "Key name",
+  "description": "Description of the key",
+  "config": {
+	  "resourceName": "$RESOURCE_NAME"
+	  }
+  }'</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">HTTP Response</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">{
+    "id": "$CMEKID"
+}</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div id="tabs-3-azure-organization--panel" class="tabpanel" aria-labelledby="tabs-3-azure-organization">
+<div class="paragraph">
+<p>If you <a href="#enable-cmek">enabled Azure CMEK</a> at the organization level, use the following endpoint and API call, where:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+</li>
+<li>
+<p><code>$KEY_IDENTIFIER_URI</code> is your <strong>Key Identifier</strong> URI, which you can view by clicking your key name in your key vault on the Azure portal.
+Your URI must include your key name and key version.</p>
+</li>
+<li>
+<p><code>$REGION</code> is the region where your Azure cluster and Key Vault are deployed.</p>
+</li>
+<li>
+<p><code>$CMEKID</code> is the Capella ID of the customer-managed encryption key.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request POST \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/cmek" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "name": "Key name",
+  "description": "Description of the key",
+  "config": {
+	  "keyLocation": "$KEY_IDENTIFIER_URI",
+    "region": "$REGION"
+	  }
+  }'</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">HTTP Response</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">{
+    "id": "$CMEKID"
+}</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div id="tabs-3-azure-project--panel" class="tabpanel" aria-labelledby="tabs-3-azure-project">
+<div class="paragraph">
+<p>If you <a href="#enable-cmek">enabled Azure CMEK</a> at the project level, use the following endpoint and API call, where:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$PROJID</code> is the project ID where you enabled Azure CMEK and want to create a new key.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+</li>
+<li>
+<p><code>$KEY_IDENTIFIER_URI</code> is your <strong>Key Identifier</strong> URI, which you can view by clicking your key name in your key vault on the Azure portal.
+Your URI must include your key name and key version.</p>
+</li>
+<li>
+<p><code>$REGION</code> is the region where your Azure cluster and Key Vault are deployed.</p>
+</li>
+<li>
+<p><code>$CMEKID</code> is the Capella ID of the customer-managed encryption key.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request POST \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/projects/$PROJID/cmek" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "name": "Key name",
+  "description": "Description of the key",
+  "config": {
+	  "keyLocation": "$KEY_IDENTIFIER_URI",
+    "region": "$REGION"
+	  }
+  }'</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">HTTP Response</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">{
+    "id": "$CMEKID"
+}</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="create-cluster"><a class="anchor" href="#create-cluster"></a>Create a Cluster Using a Customer-Managed Encryption Key</h3>
+<div class="paragraph">
+<p>After adding a customer-managed encryption key, you can use this key when creating new clusters with the Management API.
+Do this by adding the <code>cmekId</code> field with the Capella ID of the customer-managed encryption key to the payload when creating a cluster.</p>
+</div>
+<div class="paragraph">
+<p>For more information, see <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/Clusters/operation/postCluster">POST - Create Cluster</a>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="apply-to-cluster"><a class="anchor" href="#apply-to-cluster"></a>Apply a Customer-Managed Encryption Key to an Existing Cluster</h3>
+<div class="paragraph">
+<p>To apply a customer-managed encryption key to an existing cluster, make a <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/AssociateCMEK">POST - Associate Key with Cluster</a> call to the Capella Management API.
+This call needs:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Your organization ID.</p>
+</li>
+<li>
+<p>The ID of the project where you created your cluster.</p>
+</li>
+<li>
+<p>The ID of the cluster you want to apply the encryption to.</p>
+</li>
+<li>
+<p>The CMEK ID&#8212;&#8203;the Capella ID of the customer-managed encryption key you&#8217;re using.</p>
+</li>
+</ul>
+</div>
+<div class="TIP">
+<h5><i class="far fa-lightbulb"></i> Tip</h5>
+<p>The CMEK ID is in the response when you <a href="#add-cmek">add a new key</a>, and you can retrieve it by making a <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/getKeyMetadataList">GET - List Key Metadata</a> or <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/getAzureKeyMetadataListForProject">GET - List Azure Key Metadata for Project</a> call to the Capella Management API.</p>
+</div>
+<div class="paragraph">
+<p>When the POST - Associate Key with Cluster call is successful, the cluster <a href="https://docs.couchbase.com/cloud/clusters/scale-database.html#rebalance">rebalances</a> to encrypt the existing data with the customer-provided key.
+Rebalancing does not cause any downtime.</p>
+</div>
+<div class="paragraph">
+<p>You can confirm that your cluster is using the encryption key by making a <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/Clusters/operation/getCluster">GET - Get Cluster</a> call and finding <code>cmekId</code> in the response.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="key-rotation"><a class="anchor" href="#key-rotation"></a>Key Rotation</h2>
+<div class="sectionbody">
+<div class="WARNING"><h5><i class="fas fa-exclamation-circle"></i> Warning</h5>
+<p>Do not use key rotation in AWS or GCP.
+KMS encryption key expiry is not supported through AWS or GCP.
+Only rotate keys out of Capella and remove them from your AWS or GCP key management provider once your cluster has a new KMS encryption key.
+If a customer-managed encryption key becomes unavailable, the related cluster experiences availability issues and data loss.</p>
+<p>For clusters on Azure, you can do an in-place rotation of your key in Azure Key Vault, instead of rotating your key through Capella.
+See <a href="#azure-update-key">Update Your Key Version in Azure Key Vault</a>.</p>
+</div>
+<div class="paragraph">
+<p>Capella cannot rotate customer-managed encryption keys.
+You must do this using the Capella Management API.</p>
+</div>
+<div class="paragraph">
+<p>To rotate your customer-managed encryption keys:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Create a new KMS encryption key in your cloud service provider.</p>
+</li>
+<li>
+<p>Do 1 of the following:</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>For AWS, GCP, and organization-level Azure, make a <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/rotateCMEKKey">PUT - Rotate Key</a> call to the Capella Management API with the resource name of your new KMS encryption key.</p>
+</li>
+<li>
+<p>For project-level Azure, make a <a href="https://docs.couchbase.com/cloud/management-api-reference/index.html#tag/CMEK/operation/rotateAzureKeyMetadataForProject">PUT - Rotate Azure Key For Project</a> call to the Capella Management API with the resource name of your new KMS encryption key.</p>
+<div class="paragraph">
+<p>After associating a new key with your cluster, Capella rebalances all nodes in that cluster.
+Rebalancing does not cause any downtime.
+Only remove the old key from your key management provider once your cluster is using the new KMS encryption key.</p>
+</div>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>For example, to rotate your customer-managed encryption key:</p>
+</div>
+<div id="tabs-4" class="openblock tabs is-sync is-loading">
+<div class="content">
+<div class="ulist tablist">
+<ul>
+<li id="tabs-4-aws" class="tab">
+<p>AWS</p>
+</li>
+<li id="tabs-4-gcp" class="tab">
+<p>GCP</p>
+</li>
+<li id="tabs-4-azure-organization" class="tab">
+<p>Azure (Organization)</p>
+</li>
+<li id="tabs-4-azure-project" class="tab">
+<p>Azure (Project)</p>
+</li>
+</ul>
+</div>
+<div id="tabs-4-aws--panel" class="tabpanel" aria-labelledby="tabs-4-aws">
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$CMEKID</code> is the Capella ID of the customer-managed encryption key you want to rotate.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+</li>
+<li>
+<p><code>$ARN</code> is the Amazon Resource Name (ARN) of the KMS encryption key.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request PUT \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/cmek/$CMEKID" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "config": {
+	  "arn": "$ARN"
+	  }
+  }'</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div id="tabs-4-gcp--panel" class="tabpanel" aria-labelledby="tabs-4-gcp">
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$CMEKID</code> is the Capella ID of the customer-managed encryption key you want to rotate.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+</li>
+<li>
+<p><code>$RESOURCE_NAME</code> is the Key Version Resource ID of your GCP KMS encryption key.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request PUT \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/cmek/$CMEKID" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "config": {
+	  "resourceName": "$RESOURCE_NAME"
+	  }
+  }'</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div id="tabs-4-azure-organization--panel" class="tabpanel" aria-labelledby="tabs-4-azure-organization">
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+You can do an in-place rotation of your key in Azure Key Vault, instead of rotating your key through Capella.
+See <a href="#azure-update-key">Update Your Key Version in Azure Key Vault</a>.
+</td>
+</tr>
+</table>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$CMEKID</code> is the Capella ID of the customer-managed encryption key you want to rotate.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+</li>
+<li>
+<p><code>$KEY_IDENTIFIER_URI</code> is your <strong>Key Identifier</strong> URI, which you can view by clicking your key name in your key vault on the Azure portal.
+Your URI must include your key name and key version.</p>
+</li>
+<li>
+<p><code>$REGION</code> is the region where your Azure cluster and Key Vault are deployed.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request PUT \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/cmek/$CMEKID" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "config": {
+	  "keyLocation": "$KEY_IDENTIFIER_URI",
+    "region": "$REGION"
+	  }
+  }'</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div id="tabs-4-azure-project--panel" class="tabpanel" aria-labelledby="tabs-4-azure-project">
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+You can do an in-place rotation of your key in Azure Key Vault, instead of rotating your key through Capella.
+See <a href="#azure-update-key">Update Your Key Version in Azure Key Vault</a>.
+</td>
+</tr>
+</table>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>$ORGID</code> is the organization ID.</p>
+</li>
+<li>
+<p><code>$PROJID</code> is the project ID.</p>
+</li>
+<li>
+<p><code>$CMEKID</code> is the Capella ID of the customer-managed encryption key you want to rotate.</p>
+</li>
+<li>
+<p><code>$TOKEN</code> is the API key token.</p>
+</li>
+<li>
+<p><code>$KEY_IDENTIFIER_URI</code> is your <strong>Key Identifier</strong> URI, which you can view by clicking your key name in your key vault on the Azure portal.
+Your URI must include your key name and key version.</p>
+</li>
+<li>
+<p><code>$REGION</code> is the region where your Azure cluster and Key Vault are deployed.</p>
+<div class="listingblock">
+<div class="title">HTTP Request</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">curl --request PUT \
+  --url "https://cloudapi.cloud.couchbase.com/v4/organizations/$ORGID/projects/$PROJID/cmek/$CMEKID" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "config": {
+	  "keyLocation": "$KEY_IDENTIFIER_URI",
+    "region": "$REGION"
+	  }
+  }'</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>You can rotate customer-managed encryption keys once every 30 days.
+Contact Couchbase Support if you need to rotate keys earlier.</p>
+</div>
+<div class="sect2">
+<h3 id="azure-update-key"><a class="anchor" href="#azure-update-key"></a>Update Your Key Version in Azure Key Vault</h3>
+<div class="paragraph">
+<p>If you&#8217;re using CMEK on Azure clusters, you can do an in-place rotation of your key in Azure Key Vault and generate a new version of your key.
+Capella will automatically handle the new key version.</p>
+</div>
+<div class="paragraph">
+<p>To manually update the key version for your Azure clusters:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Log in to the <a href="https://portal.azure.com" target="_blank" rel="noopener">Azure Portal</a>.</p>
+</li>
+<li>
+<p>Go to <strong>Key Vault</strong>.</p>
+</li>
+<li>
+<p>In your list of keys, click the key you want to update to a new version.</p>
+</li>
+<li>
+<p>Click <b>New Version</b>.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Azure Key Vault generates a new version of your selected key.
+Capella starts using the new version of your key within 1 hour.</p>
+</div>
+<div class="paragraph">
+<p>For more information about how to automatically configure key version updates in your Key Vault, see <a href="https://learn.microsoft.com/en-us/azure/key-vault/keys/how-to-configure-key-rotation" target="_blank" rel="noopener">the Microsoft Azure documentation</a>.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="see-also"><a class="anchor" href="#see-also"></a>See Also</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://docs.couchbase.com/cloud/security/security.html">Security Best Practices</a></p>
+</li>
+<li>
+<p><a href="https://docs.couchbase.com/cloud/management-api-reference/index.html">Couchbase Capella Management API Reference</a></p>
+</li>
+</ul>
+</div>

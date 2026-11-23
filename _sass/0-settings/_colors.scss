@@ -33,3 +33,28 @@ $button-background-color: $primary-color;
 
 // Border
 $border-color: #3E4250;
+
+// Note (blue)
+$note-text:   #bcd9f7;
+$note-border: #4a90d9;
+$note-bg:     #1d2a3c;
+
+// Tip (yellow-green, distinct from $primary-color teal)
+$tip-text:    #cfe8b0;
+$tip-border:  #84b94a;
+$tip-bg:      #242f1e;
+
+// Warning (red)
+$warning-text:   #f6c4c8;
+$warning-border: #e5484d;
+$warning-bg:     #3b1e24;
+
+// Important (purple)
+$important-text:   #dccbf3;
+$important-border: #9b72cf;
+$important-bg:     #2c2340;
+
+// Caution (orange)
+$caution-text:   #f9d5a9;
+$caution-border: #e8892b;
+$caution-bg:     #3a2a1a;

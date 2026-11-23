@@ -3,7 +3,7 @@ layout: samples
 title: 'Reference - Shader Graph Node Reference'
 image: ../img/sg-calculate-level-detail-texture-2d-node.png
 permalink: /reference/
-page-order: 8
+page-order: 9
 ---
 
 I wrote this reference topic as a part of the Node Library for Shader Graph at Unity Technologies. It lays out the information a user would need to use the node in a Shader Graph file.
@@ -20,7 +20,7 @@ I wrote this reference topic as a part of the Node Library for Shader Graph at U
 </li>
 </ul>
 <p>For example, a Texture might only have 3 mips: a 64×64 mip, a 32×32 mip, and a 16×16 mip. When you use the Calculate Level Of Detail Texture 2D node in its <strong>Clamped</strong> mode, the node restricts the <strong>LOD</strong> output to one of the 3 mips on the Texture, even if the ideal mip level might be a smaller resolution, such as an 8×8 version. In its <strong>Unclamped</strong> mode, the node outputs the ideal 8×8 mip level, even though it doesn&#39;t exist on the Texture.</p>
-<div class="NOTE"><i class="far fa-sticky-note"></i><h5>Note</h5><p>On platforms where these HLSL functions don&#39;t exist, Shader Graph determines an appropriate approximation to use, instead.</p>
+<div class="NOTE"><h5><i class="far fa-sticky-note"></i> Note</h5><p>On platforms where these HLSL functions don&#39;t exist, Shader Graph determines an appropriate approximation to use, instead.</p>
 </div>
 <h2 id="create-node-menu-category">Create Node menu category</h2>
 <p>The Calculate Level of Detail Texture 2D node is under the <strong>Input</strong> &gt; <strong>Texture</strong> category in the Create Node menu.</p>
