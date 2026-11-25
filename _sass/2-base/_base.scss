@@ -158,6 +158,17 @@ blockquote {
   }
 }
 
+// Inline Code
+p code,
+td code {
+  background-color: rgba($highlight, 0.16);
+  color: $highlight;
+  font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace;
+  font-size: 0.9em;
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+}
+
 // Table
 .table-container {
   max-width: 100%;
@@ -165,35 +176,31 @@ blockquote {
 }
 
 table {
-  font-size: 12px;
-  color:$black;
-  width: 100%;
-  border-width: 1px;
-  border-color: $white;
+  color: $table-text;
+  border: 1px solid $table-border;
   border-collapse: collapse;
-}
 
-table th {
-  padding: 8px;
-  font-size: 16px;
-  text-align: left;
-  border: 1px solid $gray-blue;
-  color: $white;
-  background-color: $gray-blue;
-}
-
-table tr {
-  background-color: lighten($gray-blue, 45%);
-  transition: all .3s ease;
-  &:nth-child(even) {
-    background-color: $white;
+  caption { 
+    color: $table-caption; 
   }
-}
 
-table td {
-  padding: 8px;
-  font-size: 14px;
-  border: 1px solid $white;
+  thead th {
+    background: $table-header-bg;
+    color: $table-header-text;
+    border-bottom: 2px solid $table-header-border;
+    font-weight: 700;
+    padding: 8px;
+  }
+
+  th, td { 
+    border: 1px solid $table-border;
+    padding: 8px;
+  }
+
+  tbody tr            { background: $table-bg; }
+  tbody tr:nth-child(even) { background: $table-bg-stripe; }
+
+  tfoot td { background: $table-footer-bg; color: $table-footer-text; }
 }
 
 // Notes and Tips 

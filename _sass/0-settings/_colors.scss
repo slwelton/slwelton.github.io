@@ -58,3 +58,22 @@ $important-bg:     #2c2340;
 $caution-text:   #f9d5a9;
 $caution-border: #e8892b;
 $caution-bg:     #3a2a1a;
+
+// Table
+$table-text:          $text;        // #C9D3E7  body cell text
+$table-bg:            #282b31;      // base row (sits between $blue-darken and $blue-black)
+$table-bg-stripe:     $blue-black;  // #2C2F36  alternate rows
+$table-border:        #3d4350;      // cell and outer borders
+$table-border-strong: $gray-blue;   // #707890  optional: outer edge / column dividers
+
+// Header row (teal-tinted so it ties to $primary-color)
+$table-header-bg:     #1f3a36;
+$table-header-text:   #ffffff;
+$table-header-border: $primary-color; // #1ABC9C  2px bottom border
+
+// Extras
+$table-caption:       #9aa3b8;      // <caption> text
+$table-footer-bg:     $green-darken; // #2C3635  <tfoot>
+$table-footer-text:   $table-text;
+$table-cell-code-bg:  $blue-darken; // inline <code> inside cells
+$table-cell-mark:     $highlight;   // #ffeea8  <mark> or emphasised values
