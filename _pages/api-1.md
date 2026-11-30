@@ -3,7 +3,7 @@ layout: samples
 title: 'API Documentation - GET Access Token'
 image: 
 permalink: /api/
-page-order: 4
+page-order: 6
 ---
 
 The following is an example that shows how a user could connect with a basic Token API to a web application. 
